@@ -1,0 +1,188 @@
+﻿<Window x:Class="readingBook.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:readingBook"
+        mc:Ignorable="d"
+        Title="EPUB Reader" Height="600" Width="1000"
+        WindowStartupLocation="CenterScreen"
+        KeyDown="Window_KeyDown"
+        MouseMove="Window_MouseMove">
+
+    <Window.Resources>
+        <Style x:Key="ButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF4CAF50"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#FF45A049"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="BookmarkListBoxItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="5"/>
+            <Setter Property="Margin" Value="2"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#FFE0E0E0"/>
+                    <Setter Property="Foreground" Value="Black"/>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#FFF0F0F0"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Main Toolbar -->
+        <StackPanel x:Name="stackPanelToolbar" Grid.Row="0" Orientation="Horizontal" Background="#FFF0F0F0" Margin="0,0,0,5">
+            <Button Name="btnOpenFile" Content="Mở File EPUB" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Click="BtnOpenFile_Click"/>
+            <Button Name="btnPrevChapter" Content="← Chapter Trước" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Click="BtnPrevChapter_Click" 
+                    IsEnabled="False"/>
+            <Button Name="btnNextChapter" Content="Chapter Sau →" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Click="BtnNextChapter_Click" 
+                    IsEnabled="False"/>
+            <Button Name="btnToggleTheme" Content="Chuyển Sáng/Tối" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Click="BtnToggleTheme_Click"/>
+            <Button Name="btnToggleFullScreen" Content="Toàn Màn Hình" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Click="BtnToggleFullScreen_Click"/>
+            <Button Name="btnSettings" Content="Cài Đặt" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Click="BtnSettings_Click"/>
+            <Button Name="btnAddBookmark" Content="Thêm Bookmark" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Click="BtnAddBookmark_Click"/>
+            <Button Name="btnDeleteBookmark" Content="Xóa Bookmark" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Click="BtnDeleteBookmark_Click" 
+                    IsEnabled="False"/>
+            <Button Name="btnCloseApp" Content="Đóng" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Click="BtnCloseApp_Click"/>
+            <TextBox Name="txtSearch" Width="150" Margin="5" VerticalAlignment="Center"/>
+            <Button Name="btnSearch" Content="Tìm Kiếm" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Click="BtnSearch_Click"/>
+            <TextBlock Text="Cỡ chữ:" VerticalAlignment="Center" Margin="20,0,5,0"/>
+            <Button Name="btnDecreaseFontSize" Content="−" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Width="30" Click="BtnDecreaseFontSize_Click"/>
+            <Slider Name="sliderFontSize" Width="100" Minimum="10" Maximum="24" Value="14" 
+                    VerticalAlignment="Center" ValueChanged="SliderFontSize_ValueChanged"/>
+            <Button Name="btnIncreaseFontSize" Content="+" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Width="30" Click="BtnIncreaseFontSize_Click"/>
+            <TextBlock Name="lblCurrentChapter" Text="" VerticalAlignment="Center" 
+                       Margin="20,0,0,0" FontWeight="Bold"/>
+        </StackPanel>
+
+        <!-- Full-Screen Toolbar -->
+        <StackPanel x:Name="stackPanelFullScreenToolbar" Grid.Row="0" Orientation="Horizontal" 
+                    Background="#FFF0F0F0" Margin="0,0,0,5" Visibility="Collapsed"
+                    HorizontalAlignment="Center">
+            <Button Name="btnExitFullScreen" Content="Thoát Toàn Màn Hình" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Click="BtnExitFullScreen_Click"/>
+            <Button Name="btnCloseAppFullScreen" Content="Đóng" 
+                    Style="{StaticResource ButtonStyle}" 
+                    Click="BtnCloseApp_Click"/>
+        </StackPanel>
+
+        <!-- Main Content Area -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="250"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Table of Contents -->
+            <GroupBox x:Name="groupBoxToc" Grid.Column="0" Header="Mục Lục" Margin="5">
+                <ListBox Name="lstChapters" 
+                         SelectionChanged="LstChapters_SelectionChanged"
+                         DisplayMemberPath="Title"
+                         ItemContainerStyle="{StaticResource BookmarkListBoxItemStyle}"/>
+            </GroupBox>
+
+            <!-- Bookmarks -->
+            <GroupBox x:Name="groupBoxBookmarks" Grid.Column="0" Header="Bookmarks" Margin="5,5,5,0">
+                <ListBox Name="lstBookmarks" 
+                         SelectionChanged="LstBookmarks_SelectionChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Vertical" Margin="2">
+                                <TextBlock Text="{Binding Note}" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Timestamp, StringFormat='dd/MM/yyyy HH:mm'}" FontSize="10" Foreground="Gray"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource BookmarkListBoxItemStyle}"/>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+            </GroupBox>
+
+            <!-- Splitter -->
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" 
+                          Background="LightGray" ShowsPreview="True"/>
+
+            <!-- Content Display -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <GroupBox Grid.Row="0" Header="Nội dung" Margin="5">
+                    <ScrollViewer Name="contentScrollViewer" VerticalScrollBarVisibility="Auto" ScrollChanged="ContentScrollViewer_ScrollChanged">
+                        <WebBrowser Name="webBrowser" 
+                                    Navigating="WebBrowser_Navigating"/>
+                    </ScrollViewer>
+                </GroupBox>
+                <GroupBox x:Name="groupBoxSearchResults" Grid.Row="1" Margin="5" Visibility="Collapsed">
+                    <GroupBox.Header>
+                        <DockPanel>
+                            <TextBlock Text="Kết quả tìm kiếm" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+                            <Button Content="Đóng" Style="{StaticResource ButtonStyle}" DockPanel.Dock="Right" Click="BtnCloseSearchResults_Click"/>
+                        </DockPanel>
+                    </GroupBox.Header>
+                    <ListBox Name="lstSearchResults" 
+                             SelectionChanged="LstSearchResults_SelectionChanged"
+                             DisplayMemberPath="Title"
+                             ItemContainerStyle="{StaticResource BookmarkListBoxItemStyle}"/>
+                </GroupBox>
+            </Grid>
+        </Grid>
+
+        <!-- Status Bar -->
+        <StatusBar Grid.Row="2" Height="25">
+            <StatusBarItem>
+                <TextBlock Name="lblStatus" Text="Sẵn sàng..."/>
+            </StatusBarItem>
+            <StatusBarItem>
+                <TextBlock Name="lblProgress" Text="Đã đọc: 0%"/>
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <TextBlock Name="lbl_architectsBookInfo" Text=""/>
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>
